@@ -1,3 +1,10 @@
+<!DOCTYPE html>
+
+<html lang="fr">
+
+<head>
+
+
 Le code de JUST 1 SEC — Version 1
 Voici le premier véritable fichier du jeu. Il comprend :
 Les deux modes BLIND et PRECISION.
@@ -6,3 +13,6 @@ Le calcul automatique des points.
 La sauvegarde des records sur l'iPhone.
 Une interface sombre adaptée au mobile.
 Le partage des résultats.
+</body>
+
+</html>
