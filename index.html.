@@ -1,18 +1,235 @@
+
+
 <!DOCTYPE html>
 
 <html lang="fr">
 
 <head>
 
+<meta charset="UTF-8">
 
-Le code de JUST 1 SEC — Version 1
-Voici le premier véritable fichier du jeu. Il comprend :
-Les deux modes BLIND et PRECISION.
-Les cinq tentatives.
-Le calcul automatique des points.
-La sauvegarde des records sur l'iPhone.
-Une interface sombre adaptée au mobile.
-Le partage des résultats.
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<meta name="theme-color" content="#080b0c">
+
+<title>JUST 1 SEC</title>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{margin:0;background:#080b0c;color:#f5f7f5;font-family:Arial,sans-serif;text-align:center;padding:25px 18px}
+
+h1{font-size:38px;letter-spacing:3px;margin:25px 0 5px}
+
+h1 span{color:#b6ff36}
+
+.subtitle{color:#9ba49c;margin-bottom:35px}
+
+.modes{display:flex;gap:10px;justify-content:center;margin:20px auto}
+
+button{border:1px solid #354239;border-radius:13px;padding:15px 20px;background:#151d19;color:white;font-size:16px;font-weight:bold}
+
+button.active,.main{background:#b6ff36;color:#10150c;border-color:#b6ff36}
+
+button:disabled{opacity:.5}
+
+.panel{max-width:440px;margin:20px auto;background:#111714;border:1px solid #28352c;border-radius:22px;padding:25px 18px}
+
+.mode-title{color:#b6ff36;font-weight:bold;letter-spacing:2px}
+
+#timer{font-size:58px;font-weight:bold;margin:35px 0;color:#b6ff36;font-variant-numeric:tabular-nums}
+
+#message{min-height:45px;color:#c5cec7;line-height:1.5}
+
+.main{width:100%;font-size:20px;padding:19px;margin-top:15px}
+
+.stats{display:flex;justify-content:space-around;margin:22px 0;color:#aab5ac}
+
+.stats strong{display:block;color:white;font-size:22px;margin-top:6px}
+
+#history{list-style:none;padding:0;text-align:left;line-height:2;color:#d6ded7}
+
+.small{font-size:13px;color:#89958d;margin-top:25px}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>JUST <span>1</span> SEC</h1>
+
+<div class="subtitle">Une seconde. Pas une de plus.</div>
+
+<div class="modes">
+
+<button id="blind" class="active" onclick="chooseMode('blind')">BLIND</button>
+
+<button id="precision" onclick="chooseMode('precision')">PRECISION</button>
+
+</div>
+
+<div class="panel">
+
+<div class="mode-title" id="modeTitle">MODE BLIND</div>
+
+<div id="timer">?.???</div>
+
+<div id="message">Arrête le chrono au plus près de 1.000 seconde.</div>
+
+<button class="main" id="play" onclick="play()">COMMENCER</button>
+
+<div class="stats">
+
+<div>ESSAI<strong id="attempt">0 / 5</strong></div>
+
+<div>SCORE<strong id="score">0</strong></div>
+
+<div>RECORD<strong id="best">0</strong></div>
+
+</div>
+
+<ul id="history"></ul>
+
+</div>
+
+<div class="small">JUST 1 SEC · Version 1.0</div>
+
+<script>
+
+let mode="blind",running=false,startTime=0,frame=null;
+
+let attempts=0,score=0,history=[];
+
+let best=JSON.parse(localStorage.getItem("j1s-best")||'{"blind":0,"precision":0}');
+
+const $=id=>document.getElementById(id);
+
+function chooseMode(m){
+
+ if(running)return;
+
+ mode=m;
+
+ $("blind").classList.toggle("active",m==="blind");
+
+ $("precision").classList.toggle("active",m==="precision");
+
+ $("modeTitle").textContent="MODE "+m.toUpperCase();
+
+ reset();
+
+}
+
+function reset(){
+
+ attempts=0;score=0;history=[];
+
+ $("attempt").textContent="0 / 5";
+
+ $("score").textContent="0";
+
+ $("best").textContent=best[mode];
+
+ $("history").innerHTML="";
+
+ $("timer").textContent=mode==="blind"?"?.???":"0.000";
+
+ $("message").textContent="Arrête le chrono au plus près de 1.000 seconde.";
+
+ $("play").textContent="COMMENCER";
+
+ $("play").disabled=false;
+
+}
+
+function play(){
+
+ if(running){stop();return}
+
+ if(attempts>=5){reset();return}
+
+ running=true;
+
+ startTime=performance.now();
+
+ $("play").textContent="STOP !";
+
+ $("message").textContent=mode==="blind"?"À toi de jouer, au feeling !":"Arrête à exactement 1.000 seconde.";
+
+ if(mode==="precision")tick();
+
+}
+
+function tick(){
+
+ if(!running)return;
+
+ let elapsed=(performance.now()-startTime)/1000;
+
+ $("timer").textContent=elapsed.toFixed(3);
+
+ frame=requestAnimationFrame(tick);
+
+}
+
+function stop(){
+
+ if(!running)return;
+
+ running=false;
+
+ cancelAnimationFrame(frame);
+
+ let elapsed=(performance.now()-startTime)/1000;
+
+ let difference=Math.abs(elapsed-1);
+
+ let points=difference<=.009?1000:difference<=.019?900:difference<=.049?750:difference<=.099?500:difference<=.199?300:difference<=.499?100:0;
+
+ attempts++;
+
+ score+=points;
+
+ $("timer").textContent=elapsed.toFixed(3);
+
+ $("attempt").textContent=attempts+" / 5";
+
+ $("score").textContent=score;
+
+ history.push({elapsed,points});
+
+ $("history").innerHTML=history.map((h,i)=>`<li>Essai ${i+1} : ${h.elapsed.toFixed(3)} s — <b>${h.points} pts</b></li>`).join("");
+
+ $("message").textContent=points===1000?"INCROYABLE ! 1000 POINTS !":`Écart : ${difference.toFixed(3)} s · ${points} points`;
+
+ if(attempts===5){
+
+  if(score>best[mode]){
+
+   best[mode]=score;
+
+   localStorage.setItem("j1s-best",JSON.stringify(best));
+
+   $("best").textContent=score;
+
+  }
+
+  $("message").textContent+=" Partie terminée !";
+
+  $("play").textContent="REJOUER";
+
+ }else{
+
+  $("play").textContent="ESSAI SUIVANT";
+
+ }
+
+}
+
+</script>
+
 </body>
 
 </html>
